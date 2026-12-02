@@ -9,7 +9,9 @@
     "astro": "astro",
     "assets": "python3 scripts/build_assets.py",
     "assets:force": "python3 scripts/build_assets.py --force",
-    "check": "node scripts/check-layout.mjs"
+    "check": "node scripts/check-layout.mjs",
+    "cms": "decap-server",
+    "check:auth": "node --experimental-strip-types scripts/check-auth.ts"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.0",
@@ -18,7 +20,12 @@
     "sharp": "^0.34.0"
   },
   "devDependencies": {
+    "decap-cms": "^3.18.0",
+    "decap-server": "^3.11.6",
     "playwright": "^1.63.0",
     "wrangler": "^4.127.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "sharp", "workerd"]
   }
 }

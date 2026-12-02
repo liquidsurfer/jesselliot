@@ -2,7 +2,9 @@
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import { fileName } from '../lib/filename';
 import { justifyRows, flexFor } from '../lib/justify';
+import { pageData } from '../lib/page';
 
 /*
 	Visual Communication — Jess's graphic design work.
@@ -37,23 +39,23 @@ const manifests = import.meta.glob<{ default: ManifestEntry[] }>(
 );
 
 /*
-	Section titles are Jess's, from her layout. The middle folder on the drive
-	is named "PRINT + COMMUNICATION" but both her layout file and her change
-	document call the section "PRINT + EDITORIAL", so the folder is the odd one
-	out and the title wins.
+	Section titles are Jess's, from her layout, and now live in
+	src/content/pages/graphics.md. The middle folder on the drive is named
+	"PRINT + COMMUNICATION" but both her layout file and her change document
+	call the section "PRINT + EDITORIAL", so the folder is the odd one out
+	and the title wins.
 */
-const SECTIONS = [
-	{ slug: 'identity-and-branding', title: 'Identity + Branding' },
-	{ slug: 'print-and-communication', title: 'Print + Editorial' },
-	{ slug: 'printmaking-and-applied-art', title: 'Printmaking + Applied Art' },
-];
+const graphics = await pageData('graphics');
+const alts = new Map(graphics.imageNotes.map((note) => [fileName(note.file), note.alt ?? '']));
 
-const sections = SECTIONS.map(({ slug, title }) => {
+const sections = graphics.sections.map(({ slug, title }) => {
 	const entries = manifests[`/src/assets/graphics/${slug}/_manifest.json`]?.default ?? [];
+	const folder = `/src/assets/graphics/${slug}/`;
+	const known = new Set(entries.map((entry) => entry.file));
 
-	const images = entries
+	const fromManifest = entries
 		.map((entry) => {
-			const mod = files[`/src/assets/graphics/${slug}/${entry.file}`];
+			const mod = files[`${folder}${entry.file}`];
 			if (!mod) return null;
 			return {
 				src: mod.default,
@@ -63,10 +65,29 @@ const sections = SECTIONS.map(({ slug, title }) => {
 				// Jess's filenames are working names ("LAPIS BRANDING", "OUR
 				// LOCAL"), not descriptions, so they are not reused as alt text.
 				// Alt text here is hers to write — see the no-AI-text rule.
-				alt: '',
+				alt: alts.get(entry.file) ?? '',
 			};
 		})
 		.filter((x): x is NonNullable<typeof x> => x !== null);
+
+	// An upload from the editor has no manifest row. None exist today.
+	const uploaded = Object.keys(files)
+		.filter((key) => key.startsWith(folder))
+		.map((key) => key.slice(folder.length))
+		.filter((file) => !known.has(file))
+		.sort()
+		.map((file) => {
+			const src = files[`${folder}${file}`].default;
+			return {
+				src,
+				aspect: src.width / src.height,
+				luminance: 0.5,
+				crop: 'safe' as const,
+				alt: alts.get(file) ?? '',
+			};
+		});
+
+	const images = [...fromManifest, ...uploaded];
 
 	// Denser than a project gallery: her layout runs four to six pieces across.
 	return { slug, title, rows: justifyRows(images, { targetRowHeight: 300, maxRowHeight: 470 }) };
@@ -75,14 +96,10 @@ const sections = SECTIONS.map(({ slug, title }) => {
 const ogImage = sections[0]?.rows[0]?.[0]?.image?.src.src;
 ---
 
-<Base
-	title="Visual Communication"
-	description="Graphic design by Jess Elliot — identity and branding, print and editorial, printmaking and applied art."
-	ogImage={ogImage}
->
+<Base title={graphics.title} description={graphics.description} ogImage={ogImage}>
 	<header class="intro">
-		<h1>Visual Communication</h1>
-		<p class="subtitle">+ Graphic Design</p>
+		<h1>{graphics.title}</h1>
+		<p class="subtitle">{graphics.subtitle}</p>
 	</header>
 
 	{

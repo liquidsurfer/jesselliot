@@ -78,6 +78,35 @@ function manifestFor(slug: string): ManifestEntry[] {
 }
 
 /**
+ * Photographs added through the editor land in the project folder without a
+ * manifest row. They join the gallery after the pipeline's files, with no
+ * credit and no crop protection. A folder that matches its manifest — every
+ * folder in the repo today — gains nothing here, so the gallery is unchanged.
+ */
+function uploadsFor(slug: string, listed: Set<string>): ManifestEntry[] {
+	const prefix = `/src/assets/projects/${slug}/`;
+	return Object.keys(files)
+		.filter((key) => key.startsWith(prefix))
+		.map((key) => key.slice(prefix.length))
+		.filter((file) => !listed.has(file))
+		.sort()
+		.map((file) => {
+			const image = files[keyFor(slug, file)].default;
+			return {
+				file,
+				source: file,
+				width: image.width,
+				height: image.height,
+				orientation: image.width >= image.height ? 'landscape' : 'portrait',
+				credit: null,
+				crop: 'safe',
+				luminance: 0.5,
+				topLuminance: 0.5,
+			};
+		});
+}
+
+/**
  * Alt text of last resort. A real description written by Jess always beats
  * this, but an unlabelled photograph is worse than a plain one, so every image
  * gets something true rather than an empty string.
@@ -111,7 +140,8 @@ function assertKnownFiles(project: CollectionEntry<'projects'>, known: Set<strin
 export function galleryFor(project: CollectionEntry<'projects'>): GalleryImage[] {
 	const slug = project.id;
 	const overrides = project.data.images ?? {};
-	const entries = manifestFor(slug);
+	const listed = manifestFor(slug);
+	const entries = [...listed, ...uploadsFor(slug, new Set(listed.map((entry) => entry.file)))];
 
 	assertKnownFiles(project, new Set(entries.map((e) => e.file)));
 

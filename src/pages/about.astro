@@ -2,6 +2,8 @@
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import { fileName } from '../lib/filename';
+import { pageData } from '../lib/page';
 
 /*
 	About the artist.
@@ -11,72 +13,27 @@ import Base from '../layouts/Base.astro';
 	across" list tucked under the portrait, then a four-up of working shots,
 	then one full-bleed texture to close.
 
-	All the copy on this page is Jess's, from her change document, verbatim.
+	The words and the photograph names live in src/content/pages/about.md so
+	the editor can change them. They are Jess's, from her change document.
 	The earlier version of this page carried an AI-written draft in her voice;
 	that was removed and must not come back. See AGENTS.md.
 */
 
-type ManifestEntry = { file: string; source: string; width: number; height: number };
+const about = await pageData('about');
 
 const files = import.meta.glob<{ default: ImageMetadata }>(
 	'/src/assets/about/*.{jpg,jpeg,png,webp}',
 	{ eager: true },
 );
-const manifests = import.meta.glob<{ default: ManifestEntry[] }>(
-	'/src/assets/about/_manifest.json',
-	{ eager: true },
-);
 
-const entries = manifests['/src/assets/about/_manifest.json']?.default ?? [];
-const imageOf = (entry?: ManifestEntry) =>
-	entry ? files[`/src/assets/about/${entry.file}`]?.default : undefined;
+const imageOf = (name: string) => files[`/src/assets/about/${fileName(name)}`]?.default;
 
-/*
-	The pipeline renames on ingest, so images are found by the original
-	filename the manifest keeps in `source`. Jess's layout uses the portrait
-	top left, four working shots in the four-up and the texture as the closer;
-	her two LAYOUT-0N.png reference files are the layout itself, not content.
-*/
-const sourceOf = (entry: ManifestEntry) => entry.source.toUpperCase();
-const find = (needle: string) => entries.find((e) => sourceOf(e).includes(needle));
-
-const portrait = imageOf(find('ABOUT ME MAIN'));
-const closer = imageOf(find('TEXTURE'));
-
-const NOT_CONTENT = ['ABOUT ME MAIN', 'TEXTURE', 'LAYOUT'];
-const grid = entries
-	.filter((e) => !NOT_CONTENT.some((skip) => sourceOf(e).includes(skip)))
-	.map(imageOf)
-	.filter((x): x is ImageMetadata => Boolean(x))
-	.slice(0, 4);
-
-/*
-	Her own list, not the project tag vocabulary — it runs to ten and includes
-	Illustration and Graphic Design, which are not things a project is tagged
-	with. Deriving it from the services collection would quietly drop those two.
-*/
-const worksAcross = [
-	'Creative Direction',
-	'Stage Design',
-	'Immersive Installation',
-	'Scenic Painting',
-	'Props',
-	'Set Dec',
-	'Decor',
-	'Fabrication',
-	'Illustration',
-	'Graphic Design',
-];
-
-const interview =
-	'https://www.soundguide.co/news/building-other-worlds-the-art-of-immersive-stage-design-with-jess-elliot';
+const portrait = imageOf(about.portrait);
+const closer = imageOf(about.closer);
+const grid = about.grid.map(imageOf).filter((image): image is ImageMetadata => Boolean(image));
 ---
 
-<Base
-	title="About the artist"
-	description="Jess Elliot is a multidisciplinary South African artist and designer creating spatial environments, immersive installations and visual worlds through physical and digital practices."
-	ogImage={portrait?.src}
->
+<Base title={about.title} description={about.description} ogImage={portrait?.src}>
 	<article class="about">
 		<div class="page top">
 			<div class="portrait-col">
@@ -84,7 +41,7 @@ const interview =
 					portrait && (
 						<Image
 							src={portrait}
-							alt="Jess Elliot"
+							alt={about.portraitAlt}
 							widths={[500, 900, 1300]}
 							sizes="(max-width: 860px) 92vw, 41vw"
 							loading="eager"
@@ -94,44 +51,17 @@ const interview =
 
 				<div class="aside-block">
 					<h2 class="label">Works across</h2>
-					<p>{worksAcross.join(' • ')}</p>
+					<p>{about.worksAcross.join(' • ')}</p>
 				</div>
 			</div>
 
 			<div class="write-up">
-				<p class="lede">
-					Jess Elliot is a multidisciplinary South African artist and designer creating
-					spatial environments, immersive installations and visual worlds through physical
-					and digital practices.
-				</p>
+				<p class="lede">{about.lede}</p>
 
-				<p>
-					Her work moves between concept, design and hands-on production, bringing together
-					colour, texture, material and form to transform spaces and communicate ideas.
-					Working across festivals, cultural spaces, film and collaborative productions
-					internationally and in South Africa, her practice spans creative direction, stage
-					and spatial design, scenic painting, fabrication, installation, graphic design and
-					illustration.
-				</p>
-
-				<p>
-					Her approach is tactile, adaptive and grounded in experimentation through
-					technique, developing projects from early ideas and drawings through to their
-					physical or visual realisation. Collaboration is central to this process, working
-					alongside artists, designers, fabricators, builders and production teams to shape
-					environments and experiences.
-				</p>
-
-				<p>
-					Across disciplines, her work is connected by her love for storytelling, atmosphere
-					and transformation through craft, whether building an immersive space or visually
-					communicating through graphics and illustration. Her work invites interaction,
-					immersion, curiosity and discovery, creating sensory experiences that are not only
-					impactful visually, but entered, embodied, felt.
-				</p>
+				{about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
 
 				<p class="interview">
-					<a href={interview} rel="noopener">Interviewed by Sound Guide — Building other worlds</a>
+					<a href={about.interviewUrl} rel="noopener">{about.interviewLabel}</a>
 				</p>
 			</div>
 		</div>

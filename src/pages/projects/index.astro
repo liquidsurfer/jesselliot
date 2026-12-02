@@ -1,8 +1,9 @@
 ---
-import { getCollection, getEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import { coverFor } from '../../lib/gallery';
+import { pageData } from '../../lib/page';
 import ServiceTags from '../../components/ServiceTags.astro';
 
 const all = (await getCollection('projects', ({ data }) => !data.draft)).sort(
@@ -12,7 +13,7 @@ const all = (await getCollection('projects', ({ data }) => !data.draft)).sort(
 // Sub-projects (Lamps inside The Nest) are listed under their parent rather
 // than as siblings — they only make sense in that context.
 const parents = all.filter((p) => !p.data.parent);
-const childrenOf = (id: string) => all.filter((p) => p.data.parent?.id === id);
+const childrenOf = (id: string) => all.filter((p) => p.data.parent === id);
 
 const years = (p: (typeof all)[number]) =>
 	p.data.yearEnd && p.data.yearEnd !== p.data.yearStart
@@ -21,16 +22,13 @@ const years = (p: (typeof all)[number]) =>
 
 const ogImage = coverFor(all[0])?.src.src;
 const isPending = (value: string) => value.trim() === '[TO WRITE]';
+const intro = await pageData('projects');
 ---
 
-<Base
-	title="Projects"
-	description="Projects by Jess Elliot."
-	ogImage={ogImage}
->
+<Base title={intro.title} description={intro.description} ogImage={ogImage}>
 	<header class="page intro">
 		<p class="eyebrow">Projects</p>
-		<h1 class="pending">[TO WRITE]</h1>
+		<h1 class:list={[{ pending: isPending(intro.heading) }]}>{intro.heading}</h1>
 	</header>
 
 	<div class="page project-list">

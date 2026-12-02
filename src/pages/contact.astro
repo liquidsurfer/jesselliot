@@ -1,21 +1,22 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import { pageData } from '../lib/page';
 
 const services = (await getCollection('services')).sort((a, b) => a.data.order - b.data.order);
+const contact = await pageData('contact');
+const site = await pageData('site');
 
-const email = 'jesselliot7@gmail.com';
-const whatsapp = '+27 76 053 7689';
+const email = site.email;
+const whatsapp = site.whatsapp;
+const pending = contact.heading.trim() === '[TO WRITE]';
 ---
 
-<Base
-	title="Contact"
-	description="Contact Jess Elliot."
->
+<Base title={contact.title} description={contact.description}>
 	<div class="page contact">
 		<header class="contact-intro">
 			<p class="eyebrow">Contact</p>
-			<h1 class="pending">[TO WRITE]</h1>
+			<h1 class:list={[{ pending }]}>{contact.heading}</h1>
 
 			<dl class="contact-details">
 				<div>
@@ -33,7 +34,7 @@ const whatsapp = '+27 76 053 7689';
 			</dl>
 		</header>
 
-		<form id="enquiry" method="post" action="/api/enquiry" novalidate>
+		<form id="enquiry" method="post" action="/api/enquiry" novalidate data-fallback={site.fallbackEmail}>
 			<div class="field-row">
 				<p class="field">
 					<label for="name">Your name <span aria-hidden="true">*</span></label>
@@ -130,7 +131,7 @@ const whatsapp = '+27 76 053 7689';
 			</div>
 
 			<p class="fallback">
-				Prefer email? Write to <a href="mailto:hello@jesselliot.com">hello@jesselliot.com</a>.
+				Prefer email? Write to <a href={`mailto:${site.fallbackEmail}`}>{site.fallbackEmail}</a>.
 			</p>
 		</form>
 	</div>
@@ -142,6 +143,7 @@ const whatsapp = '+27 76 053 7689';
 	const form = document.querySelector<HTMLFormElement>('#enquiry');
 	const status = document.querySelector<HTMLElement>('.form-status');
 	const started = document.querySelector<HTMLInputElement>('#started');
+	const fallback = form?.dataset.fallback ?? '';
 	if (started) started.value = String(Date.now());
 
 	form?.addEventListener('submit', async (event) => {
@@ -167,7 +169,7 @@ const whatsapp = '+27 76 053 7689';
 					<div class="sent">
 						<h2>That's arrived.</h2>
 						<p>Jess will come back to you directly. If it's urgent,
-						<a href="mailto:hello@jesselliot.com">email her</a>.</p>
+						<a href="mailto:${fallback}">email her</a>.</p>
 					</div>`;
 				return;
 			}
@@ -178,8 +180,7 @@ const whatsapp = '+27 76 053 7689';
 			}
 		} catch {
 			if (status) {
-				status.textContent =
-					'Could not reach the server. Please email hello@jesselliot.com instead.';
+				status.textContent = `Could not reach the server. Please email ${fallback} instead.`;
 			}
 		} finally {
 			if (button) {

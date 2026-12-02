@@ -12,6 +12,9 @@
 	"main": "./worker/index.ts",
 	"assets": {
 		"directory": "./dist",
+		// /admin has no trailing slash in the link Jess uses. This redirects
+		// it to /admin/ and serves index.html.
+		"html_handling": "auto-trailing-slash",
 		// Only meaningful because `main` is set; it is how the Worker hands a
 		// request back to the asset server.
 		"binding": "ASSETS",

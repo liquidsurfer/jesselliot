@@ -112,8 +112,11 @@ const years =
 		: `${project.data.yearStart}`;
 
 const parent = project.data.parent
-	? (await getCollection('projects')).find((p) => p.id === project.data.parent!.id)
+	? (await getCollection('projects')).find((p) => p.id === project.data.parent)
 	: undefined;
+if (project.data.parent && !parent) {
+	throw new Error(`${project.id}: parent "${project.data.parent}" is not a project.`);
+}
 ---
 
 <Base

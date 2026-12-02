@@ -1,0 +1,13 @@
+# Copy to .dev.vars for `wrangler dev`. Do not commit .dev.vars.
+#
+# Editor login (Workers → jesselliot → Settings → Variables and Secrets):
+OAUTH_GITHUB_CLIENT_ID=
+OAUTH_GITHUB_CLIENT_SECRET=
+#
+# Contact form. PUBLIC_TURNSTILE_SITE_KEY is also a build variable in
+# Cloudflare, because Astro inlines it. The other four are runtime secrets.
+PUBLIC_TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+RESEND_API_KEY=
+ENQUIRY_TO=
+ENQUIRY_FROM=

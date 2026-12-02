@@ -19,6 +19,106 @@ and writes web-ready copies into `src/assets/projects/<slug>/`. Override the
 source location with `JESS_SOURCE=/some/path npm run assets`. Nothing renders
 until this has run at least once.
 
+## Editing
+
+The editor is [Decap CMS](https://decapcms.org/) at `/admin`. It fits this
+deployment better than Keystatic or TinaCMS. The site is a static build plus
+one Worker. Keystatic's GitHub mode needs server-rendered admin routes and a
+different Worker. TinaCMS adds its own hosted content API. Decap's admin is
+a static page, and login is two routes on the Worker that already sends the
+contact form.
+
+On the deployed site every save opens a pull request against `main`. Nothing
+is committed straight to `main`. That is `publish_mode: editorial_workflow`
+in `public/admin/config.js`. Merging the pull request is what publishes.
+Protect `main` so a merge needs a review (see below), or the Publish button
+in the editor can merge the request itself.
+
+On your own machine the editor writes the files instead, so `astro dev` can
+refresh. The Login button is still there; it opens the editor straight away
+and does not ask for GitHub.
+
+### Running it locally
+
+Two processes, from the repo root:
+
+```bash
+pnpm cms          # Decap's local API, http://localhost:8081
+astro dev --background
+```
+
+Open http://localhost:4321/admin/ or http://localhost:4321/admin. Saving
+updates the markdown under `src/content/` and the dev server reloads the page.
+
+`pnpm cms` has to be running or the editor cannot read the files.
+
+### What can be edited
+
+- **Pages** — home title and description, the about write-up and photographs,
+  the projects and contact headings (still `[TO WRITE]` until replaced), the
+  graphics section titles, the email, WhatsApp and Instagram URL.
+- **Projects** — the write-up, the facts, the tags, the cover, and new
+  photographs. A new photograph joins that project's gallery. The Python
+  pipeline is still how a whole set of masters should come in; one very
+  large original can fail the deploy.
+- **Tags** — the names shown next to a project. The tags themselves are a
+  closed list in `src/content.config.ts`. The editor cannot add one.
+
+`[TO WRITE]` is a real value. Leave it in place until the words exist. The
+page renders it as a gap.
+
+### What has to be created before login works
+
+1. **Invite Jess to the GitHub repo** `liquidsurfer/jesselliot` with the
+   Write role. Login uses her GitHub account, and opening a pull request
+   needs write access. Do not make her an admin.
+
+2. **Protect `main`.** Settings → Branches → add a rule for `main`: require a
+   pull request before merging, require one approval, and do not allow
+   bypass. A save then always leaves a pull request for review. Without
+   this, the editor's Publish button can merge that request.
+
+3. **A GitHub OAuth app.** GitHub → Settings → Developer settings → OAuth
+   apps → New OAuth app. The app has one callback URL, and it has to match
+   `backend.base_url` in `public/admin/config.js` plus `/api/auth/callback`.
+
+   | Field | Value |
+   |---|---|
+   | Homepage URL | `https://jesselliot.samjohnhenderson.workers.dev` |
+   | Authorization callback URL | `https://jesselliot.samjohnhenderson.workers.dev/api/auth/callback` |
+
+   When `jesselliot.com` is serving this Worker, change the callback to
+   `https://jesselliot.com/api/auth/callback` and set `base_url` in
+   `public/admin/config.js` to `https://jesselliot.com`. Both have to move
+   together. The login asks GitHub for the `repo` scope, which is what
+   Decap uses to open pull requests.
+
+4. **Two Worker secrets**, named exactly:
+
+   ```bash
+   npx wrangler secret put OAUTH_GITHUB_CLIENT_ID
+   npx wrangler secret put OAUTH_GITHUB_CLIENT_SECRET
+   ```
+
+   Or the dashboard: Workers → **jesselliot** → Settings → Variables and
+   Secrets. They are runtime secrets, not build variables. Locally they go
+   in `.dev.vars` (see `.dev.vars.example`) for `wrangler dev`. `astro dev`
+   does not need them.
+
+### Logging in
+
+1. Open `https://jesselliot.samjohnhenderson.workers.dev/admin` (or
+   `https://jesselliot.com/admin` once that host serves the site).
+2. Choose **Login with GitHub** and approve the app.
+3. Edit, then save. That opens a pull request. It does not change the live
+   site.
+4. The pull request is the preview. Review it and merge. Workers Builds
+   then deploys `main`.
+
+The designed page is not drawn inside the editor. Locally, the dev server is
+the preview. On the deployed site, the pull request's preview deployment is
+the preview, when preview builds are turned on.
+
 ## How the images work
 
 The masters are ~2.1GB with single files up to 41MB. They are **not** in the
@@ -123,14 +223,16 @@ photography in the source folders.
 Configured in `wrangler.jsonc`. `npm run build` emits `dist`, which is uploaded
 as the Worker's static assets. Everything stays inside the free tier.
 
-The contact form is the only server-side code: `worker/enquiry.ts`, called from
-`worker/index.ts`. A request matching a built file is served from assets without
-invoking the Worker at all — only `POST /api/enquiry` and genuine 404s reach it.
+The contact form and the editor's login are the only server-side code:
+`worker/enquiry.ts` and `worker/auth.ts`, called from `worker/index.ts`. A
+request matching a built file is served from assets without invoking the
+Worker at all — only `POST /api/enquiry`, the `/api/auth` login, and genuine
+404s reach it.
 
 `PUBLIC_TURNSTILE_SITE_KEY` is read through `import.meta.env` in
 `src/pages/contact.astro`, so Astro inlines it at build time: it has to be set
 as a **build** variable, not a runtime secret, or the widget ships with the
-always-passes test key. The other three are runtime secrets — `wrangler secret
+always-passes test key. The other secrets are runtime secrets — `wrangler secret
 put <NAME>`, or the dashboard under the Worker's Settings → Variables and
 Secrets. Locally, put all four in `.dev.vars` for `wrangler dev`:
 
@@ -141,6 +243,8 @@ Secrets. Locally, put all four in `.dev.vars` for `wrangler dev`:
 | `RESEND_API_KEY` | resend.com — free tier is 3,000/month |
 | `ENQUIRY_TO` | where enquiries land, e.g. `jess@jesselliot.com` |
 | `ENQUIRY_FROM` | a verified sender on the domain |
+| `OAUTH_GITHUB_CLIENT_ID` | GitHub OAuth app, for `/admin` |
+| `OAUTH_GITHUB_CLIENT_SECRET` | same app |
 
 Resend rather than MailChannels: MailChannels ended its free Cloudflare Workers
 integration, so the old no-API-key route is gone.
@@ -211,25 +315,29 @@ src/
   lib/gallery.ts        folder-derived galleries, credits, the landing pool
   content/projects/     one .md per project
   content/services/     one .md per tag — validation and display titles only
+  content/pages/        page copy the editor writes
   components/           Nav, Footer, ServiceTags
   layouts/Base.astro    the shell every page renders into
   pages/                index, about, contact, 404, projects/*
   styles/tokens.css     design system tokens — values are verbatim, don't drift
+public/admin/           the editor (Decap). The CMS script is copied at build
 scripts/
   build_assets.py       the real image pipeline (Python + Pillow)
   dev-placeholders.mjs  stand-in imagery for machines without the masters
-worker/                 the contact endpoint + the asset fallback
+worker/                 the contact form, the editor login, the asset fallback
 ```
 
 ## Still open
 
-- The about page, the projects index and the contact page all still carry
-  `[TO WRITE]` headings. An earlier AI-written draft of the about copy was
-  removed; only Jess's own words go back in. See the no-AI-text rule in
-  `AGENTS.md` — `grep -rn "TO WRITE" src/` lists every gap.
+- The projects index and the contact page still carry `[TO WRITE]` headings.
+  They are fields in the editor (`src/content/pages/projects.md` and
+  `src/content/pages/contact.md`). An earlier AI-written draft of the about
+  copy was removed; only Jess's own words go back in. See the no-AI-text
+  rule in `AGENTS.md` — `grep -rn "TO WRITE" src/` lists every gap.
 - Alt text falls back to "Project — Location" where nothing better is set.
   Worth a pass with Jess on the images that carry the most weight.
-- `hello@jesselliot.com` is hardcoded in the contact page and the enquiry
-  function's error copy. Change both if the address differs.
+- `hello@jesselliot.com` is the fallback address in
+  `src/content/pages/site.md` and, separately, in the enquiry Worker's error
+  copy (`worker/enquiry.ts`). Change both if the address differs.
 - Per-project OG images are the project cover. Fine, but a purpose-made card
   would read better when shared.

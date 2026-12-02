@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Editor</title>
+	</head>
+	<body>
+		<script>
+			window.CMS_MANUAL_INIT = true;
+		</script>
+		<script src="/admin/decap-cms.js"></script>
+		<script src="/admin/config.js"></script>
+		<script>
+			(function () {
+				if (!window.CMS || !window.DECAP_CONFIG) {
+					document.body.textContent = 'The editor failed to load.';
+					return;
+				}
+				var host = location.hostname;
+				// Local saves write files so the dev server can refresh. The
+				// deployed editor keeps editorial_workflow and opens a pull request.
+				if (host === 'localhost' || host === '127.0.0.1') {
+					delete window.DECAP_CONFIG.publish_mode;
+				}
+				window.CMS.init({ config: window.DECAP_CONFIG });
+			})();
+		</script>
+	</body>
+</html>

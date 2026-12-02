@@ -11,6 +11,9 @@ node_modules/
 #
 # The masters themselves (~2.1GB, up to 41MB per file) never enter the repo.
 
+# Copied from decap-cms when the dev server or the build starts.
+public/admin/decap-cms.js
+
 # environment / secrets
 .env
 .env.production
