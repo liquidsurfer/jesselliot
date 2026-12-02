@@ -1,4 +1,6 @@
 ---
+import { page } from '../lib/pages';
+
 /*
 	The design system's footer: a hairline-topped band with the wordmark set in
 	type, the email address as the loudest thing in it, and micro links. Its
@@ -6,20 +8,17 @@
 	on purpose; don't add a Button here."
 */
 const year = new Date().getFullYear();
-const email = 'jesselliot7@gmail.com';
-const whatsapp = '+27760537689';
-
-const links = [
-	{ href: '/about/', label: 'About the artist' },
-	{ href: '/projects/', label: 'Projects' },
-	{ href: '/graphics/', label: 'Graphics' },
-	{ href: '/contact/', label: 'Contact' },
-];
+const site = await page('site');
+if (site.data.kind !== 'site') throw new Error('site.md is the wrong kind of page');
+const email = site.data.email;
+const whatsapp = site.data.whatsapp.replace(/[^0-9]/g, '');
+const instagram = site.data.instagram.trim();
+const links = site.data.nav;
 ---
 
 <footer class="site-footer page">
 	<div class="footer-band">
-		<p class="wordmark">Jess Elliot</p>
+		<p class="wordmark">{site.data.name}</p>
 
 		<a class="email" href={`mailto:${email}`}>{email}</a>
 
@@ -30,14 +29,29 @@ const links = [
 
 			{/*
 				Jess asked for Instagram and WhatsApp as icons here. Only the
-				WhatsApp number has been supplied — the Instagram handle is still
-				outstanding, and a guessed profile URL on a live portfolio could
-				point at a stranger, so that icon is held back rather than
-				invented. Add it to `socials` when she sends it.
+				WhatsApp number has been supplied. The Instagram URL lives in
+				src/content/pages/site.md and stays empty until she sends one —
+				a guessed profile could point at a stranger, so the icon is
+				held back rather than invented.
 			*/}
 			<ul class="socials">
+				{
+					instagram && (
+						<li>
+							<a href={instagram} rel="noopener">
+								<span class="visually-hidden">Instagram</span>
+								<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+									<path
+										fill="currentColor"
+										d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm10 1.8H7A2.2 2.2 0 0 0 4.8 7v10A2.2 2.2 0 0 0 7 19.2h10A2.2 2.2 0 0 0 19.2 17V7A2.2 2.2 0 0 0 17 4.8ZM12 8.2A3.8 3.8 0 1 1 8.2 12 3.8 3.8 0 0 1 12 8.2Zm0 1.6A2.2 2.2 0 1 0 14.2 12 2.2 2.2 0 0 0 12 9.8Zm4.35-2.95a.9.9 0 1 1-.9.9.9.9 0 0 1 .9-.9Z"
+									></path>
+								</svg>
+							</a>
+						</li>
+					)
+				}
 				<li>
-					<a href={`https://wa.me/${whatsapp.replace(/[^0-9]/g, '')}`} rel="noopener">
+					<a href={`https://wa.me/${whatsapp}`} rel="noopener">
 						<span class="visually-hidden">WhatsApp</span>
 						<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
 							<path
@@ -51,7 +65,7 @@ const links = [
 		</div>
 	</div>
 
-	<p class="colophon">{year} Jess Elliot, All rights reserved</p>
+	<p class="colophon">{year} {site.data.name}, All rights reserved</p>
 </footer>
 
 <style>

@@ -9,7 +9,11 @@ export default defineConfig({
 
 	integrations: [
 		mdx(),
-		sitemap(),
+		sitemap({
+			// The editor is noindex and disallowed in robots.txt. Keep it out of
+			// the sitemap too, now that /admin/ is a built page.
+			filter: (page) => !page.includes('/admin'),
+		}),
 	],
 
 	image: {

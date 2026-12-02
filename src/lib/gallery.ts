@@ -1,5 +1,6 @@
 import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
+import { filename } from './filename';
 
 /**
  * Galleries are read from the filesystem, not from frontmatter.
@@ -7,9 +8,9 @@ import type { CollectionEntry } from 'astro:content';
  * scripts/build_assets.py writes src/assets/projects/<slug>/<slug>-NN.jpg plus
  * a _manifest.json carrying the original filename, dimensions and the
  * photographer inferred from that filename. Adding a photo to a project is
- * therefore "drop the file in the folder and rerun the script" — no frontmatter
- * edit, nothing to forget. The `images` map in frontmatter only *overrides* the
- * defaults derived here.
+ * therefore "drop the file in the folder and rerun the script". The `images`
+ * field only overrides those defaults. A CMS upload has no manifest row and is
+ * appended after that order, so the existing gallery does not move.
  *
  * Two frontmatter fields do select images by name: `cover` (the project page's
  * full-screen hero) and `landing` (the pool the homepage box rotates through).
@@ -78,6 +79,70 @@ function manifestFor(slug: string): ManifestEntry[] {
 }
 
 /**
+ * Manifest order first, then any image file in the folder the manifest does
+ * not name (a CMS upload). `_manifest.json` and `_videos.json` are not images.
+ */
+function entriesFor(slug: string): ManifestEntry[] {
+	const manifest = manifestFor(slug);
+	const known = new Set(manifest.map((entry) => entry.file));
+	const prefix = `/src/assets/projects/${slug}/`;
+	const extras = Object.keys(files)
+		.filter((key) => key.startsWith(prefix))
+		.map((key) => key.slice(prefix.length))
+		.filter((file) => !known.has(file) && !file.startsWith('_'))
+		.sort((a, b) => a.localeCompare(b));
+
+	return [
+		...manifest,
+		...extras.map((file) => {
+			const src = files[keyFor(slug, file)].default;
+			return {
+				file,
+				source: file,
+				width: src.width,
+				height: src.height,
+				orientation: src.width >= src.height ? 'landscape' : 'portrait',
+				credit: null,
+				crop: 'safe',
+				luminance: 0.5,
+				topLuminance: 0.5,
+			} satisfies ManifestEntry;
+		}),
+	];
+}
+
+type ImageOverride = {
+	alt?: string;
+	caption?: string;
+	credit?: string;
+	order?: number;
+	role?: ImageRole;
+	section?: string;
+};
+
+/** A list from the CMS, or the historical filename map. Keyed by basename. */
+function overridesFor(project: CollectionEntry<'projects'>): Record<string, ImageOverride> {
+	const raw = project.data.images;
+	if (Array.isArray(raw)) {
+		const out: Record<string, ImageOverride> = {};
+		for (const note of raw) {
+			const file = filename(note.file);
+			if (!file) continue;
+			out[file] = {
+				alt: note.alt,
+				caption: note.caption,
+				credit: note.credit,
+				order: note.order,
+				role: note.role,
+				section: note.section,
+			};
+		}
+		return out;
+	}
+	return raw ?? {};
+}
+
+/**
  * Alt text of last resort. A real description written by Jess always beats
  * this, but an unlabelled photograph is worse than a plain one, so every image
  * gets something true rather than an empty string.
@@ -94,14 +159,14 @@ function fallbackAlt(project: CollectionEntry<'projects'>) {
  */
 function assertKnownFiles(project: CollectionEntry<'projects'>, known: Set<string>) {
 	const named = [
-		...(project.data.cover ? [['cover', project.data.cover] as const] : []),
-		...project.data.landing.map((file) => ['landing', file] as const),
+		...(filename(project.data.cover) ? [['cover', filename(project.data.cover)!] as const] : []),
+		...project.data.landing.map((file) => ['landing', filename(file) ?? file] as const),
 	];
 	for (const [field, file] of named) {
 		if (!known.has(file)) {
 			throw new Error(
 				`${project.id}: ${field} names "${file}", which is not in ` +
-					`src/assets/projects/${project.id}/_manifest.json. ` +
+					`src/assets/projects/${project.id}/. ` +
 					`Known files: ${[...known].join(', ') || '(none)'}`,
 			);
 		}
@@ -110,8 +175,8 @@ function assertKnownFiles(project: CollectionEntry<'projects'>, known: Set<strin
 
 export function galleryFor(project: CollectionEntry<'projects'>): GalleryImage[] {
 	const slug = project.id;
-	const overrides = project.data.images ?? {};
-	const entries = manifestFor(slug);
+	const overrides = overridesFor(project);
+	const entries = entriesFor(slug);
 
 	assertKnownFiles(project, new Set(entries.map((e) => e.file)));
 
@@ -131,8 +196,8 @@ export function galleryFor(project: CollectionEntry<'projects'>): GalleryImage[]
 				crop: entry.crop ?? 'safe',
 				luminance: entry.luminance ?? 0.5,
 				topLuminance: entry.topLuminance ?? 0.5,
-				role: entry.role,
-				section: entry.section,
+				role: override.role ?? entry.role,
+				section: override.section ?? entry.section,
 				// Un-pinned images sort after pinned ones but otherwise hold manifest
 				// order. A large finite number, not Infinity: Infinity - Infinity is
 				// NaN, which makes the comparator incoherent.
@@ -154,7 +219,8 @@ export function galleryFor(project: CollectionEntry<'projects'>): GalleryImage[]
 export function coverFor(project: CollectionEntry<'projects'>): GalleryImage | undefined {
 	const gallery = galleryFor(project);
 	if (!gallery.length) return undefined;
-	const named = project.data.cover && gallery.find((g) => g.file === project.data.cover);
+	const coverName = filename(project.data.cover);
+	const named = coverName && gallery.find((g) => g.file === coverName);
 	const labelled = gallery.find((g) => g.role === 'top-landscape');
 	return named || labelled || gallery[0];
 }
@@ -194,7 +260,7 @@ export function landingPool(project: CollectionEntry<'projects'>): GalleryImage[
 	if (!gallery.length) return [];
 
 	const approved = project.data.landing
-		.map((file) => gallery.find((image) => image.file === file))
+		.map((file) => gallery.find((image) => image.file === (filename(file) ?? file)))
 		.filter((image): image is GalleryImage => image !== undefined);
 
 	if (approved.length) return approved;

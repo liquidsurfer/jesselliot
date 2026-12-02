@@ -14,6 +14,8 @@ npm run assets     # derive web images from the masters (see below) — do this 
 npm run dev
 ```
 
+Jess edits copy and photographs at `/admin/` instead of in the repo. Setup, the GitHub OAuth app, and how a save becomes a pull request are in `ADMIN.md`. Locally, run `npm run admin` (decap-server) beside `npm run dev`, then open `http://localhost:4321/admin/`.
+
 `npm run assets` (Python + Pillow) reads Jess's masters from `~/Desktop/Jess Website/JESS PORTFOLIO IMAGES`
 and writes web-ready copies into `src/assets/projects/<slug>/`. Override the
 source location with `JESS_SOURCE=/some/path npm run assets`. Nothing renders
@@ -115,8 +117,7 @@ hide this symptom while leaving the component the wrong size.
 
 `draft: true` keeps a project out of every index and out of the sitemap while
 still building its page, so it can be reviewed on a preview URL. Nothing is
-drafted at the moment — The Nest and Lamps are published but still have no
-photography in the source folders.
+drafted at the moment.
 
 ## Deploying to Cloudflare Workers
 
@@ -132,15 +133,17 @@ invoking the Worker at all — only `POST /api/enquiry` and genuine 404s reach i
 as a **build** variable, not a runtime secret, or the widget ships with the
 always-passes test key. The other three are runtime secrets — `wrangler secret
 put <NAME>`, or the dashboard under the Worker's Settings → Variables and
-Secrets. Locally, put all four in `.dev.vars` for `wrangler dev`:
+Secrets. Locally, put the runtime ones in `.dev.vars` for `wrangler dev`. `PUBLIC_TURNSTILE_SITE_KEY` is not a Worker secret; put it in `.env` so `astro dev` and `astro build` can see it:
 
 | Variable | Where it comes from |
 |---|---|
-| `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile widget, Cloudflare dashboard |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile widget, Cloudflare dashboard. Build variable, not a secret |
 | `TURNSTILE_SECRET_KEY` | same widget |
 | `RESEND_API_KEY` | resend.com — free tier is 3,000/month |
 | `ENQUIRY_TO` | where enquiries land, e.g. `jess@jesselliot.com` |
 | `ENQUIRY_FROM` | a verified sender on the domain |
+| `GITHUB_CLIENT_ID` | GitHub OAuth app for `/admin`. Runtime secret. See `ADMIN.md` |
+| `GITHUB_CLIENT_SECRET` | same app |
 
 Resend rather than MailChannels: MailChannels ended its free Cloudflare Workers
 integration, so the old no-API-key route is gone.
@@ -209,8 +212,11 @@ visible, since there is no hover to reward.
 src/
   content.config.ts     schema + the closed tag taxonomy
   lib/gallery.ts        folder-derived galleries, credits, the landing pool
+  content/pages/        page copy the editor at /admin writes
   content/projects/     one .md per project
+  content/graphics/     graphics section titles
   content/services/     one .md per tag — validation and display titles only
+public/admin/           Decap CMS. Saves open a pull request. See ADMIN.md
   components/           Nav, Footer, ServiceTags
   layouts/Base.astro    the shell every page renders into
   pages/                index, about, contact, 404, projects/*
@@ -223,13 +229,18 @@ worker/                 the contact endpoint + the asset fallback
 
 ## Still open
 
-- The about page, the projects index and the contact page all still carry
-  `[TO WRITE]` headings. An earlier AI-written draft of the about copy was
-  removed; only Jess's own words go back in. See the no-AI-text rule in
+- The projects index and the contact page still carry `[TO WRITE]` headings,
+  now as fields in `src/content/pages/projects-index.md` and
+  `src/content/pages/contact.md`. The about page is her own text, in
+  `src/content/pages/about.md`. An earlier AI-written draft of that copy was
+  removed; only her own words go back in. See the no-AI-text rule in
   `AGENTS.md` — `grep -rn "TO WRITE" src/` lists every gap.
 - Alt text falls back to "Project — Location" where nothing better is set.
   Worth a pass with Jess on the images that carry the most weight.
-- `hello@jesselliot.com` is hardcoded in the contact page and the enquiry
-  function's error copy. Change both if the address differs.
+- The address on the contact page is `jesselliot7@gmail.com` (`src/content/pages/site.md`).
+  The "Prefer email?" line, and the two messages after the form, use
+  `fallbackEmail` in `src/content/pages/contact.md`, which is still
+  `hello@jesselliot.com`. The Worker's send-failure text in `worker/enquiry.ts`
+  is still that same address, and it is not a CMS field.
 - Per-project OG images are the project cover. Fine, but a purpose-made card
   would read better when shared.

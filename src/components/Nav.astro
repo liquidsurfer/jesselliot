@@ -1,4 +1,6 @@
 ---
+import { page } from '../lib/pages';
+
 interface Props {
 	/** Lets imagery run under the header. */
 	overlay?: boolean;
@@ -21,12 +23,9 @@ const { overlay = false, float = false, invert = false } = Astro.props;
 const path = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
-const links = [
-	{ href: '/about/', label: 'About the artist' },
-	{ href: '/projects/', label: 'Projects' },
-	{ href: '/graphics/', label: 'Graphics' },
-	{ href: '/contact/', label: 'Contact' },
-];
+const site = await page('site');
+if (site.data.kind !== 'site') throw new Error('site.md is the wrong kind of page');
+const links = site.data.nav;
 ---
 
 <header class:list={['site-header', { overlay, float, invert }]}>
@@ -54,7 +53,7 @@ const links = [
 				</filter>
 			</defs>
 		</svg>
-		<img data-logo src="/logo.png" alt="Jess Elliot" width="410" height="420" />
+		<img data-logo src="/logo.png" alt={site.data.name} width="410" height="420" />
 	</a>
 
 	<nav class="nav-desktop" aria-label="Primary">

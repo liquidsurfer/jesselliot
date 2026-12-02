@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { landingPool, coverFor } from '../lib/gallery';
+import { page } from '../lib/pages';
 
 /*
 	The landing: one strip of work, held at 58% down the viewport, that travels
@@ -66,11 +67,13 @@ const boxes = await Promise.all(
 );
 
 const ogImage = coverFor(projects[0])?.src.src;
+const home = await page('home');
+if (home.data.kind !== 'home') throw new Error('home.md is the wrong kind of page');
 ---
 
 <Base
-	title="Jess Elliot"
-	description="Stage design, scenic painting and immersive environments for festivals and events. Cape Town, Portugal and Germany."
+	title={home.data.title}
+	description={home.data.description}
 	ogImage={ogImage}
 	overlay
 	bare
