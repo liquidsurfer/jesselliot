@@ -1,0 +1,298 @@
+# Decap CMS. Save opens a branch and a pull request. It does not write to main.
+# See ADMIN.md.
+
+local_backend: true
+
+backend:
+  name: github
+  repo: liquidsurfer/jesselliot
+  branch: main
+  # The Worker rewrites this to the host that served the file.
+  base_url: https://jesselliot.com
+  auth_endpoint: api/auth
+
+publish_mode: editorial_workflow
+
+site_url: https://jesselliot.com
+display_url: https://jesselliot.com
+logo_url: /favicon.svg
+
+media_folder: src/assets/uploads
+public_folder: /src/assets/uploads
+
+collections:
+  - name: pages
+    label: Pages
+    delete: false
+    files:
+      - name: home
+        label: Home
+        file: src/content/pages/home.md
+        preview_path: /
+        fields:
+          - { label: Kind, name: kind, widget: hidden, default: home }
+          - { label: Title, name: title, widget: string }
+          - label: Description
+            name: description
+            widget: text
+            hint: Shown when the homepage is shared or found in search. There is no paragraph of text on the page itself.
+
+      - name: about
+        label: About
+        file: src/content/pages/about.md
+        preview_path: about/
+        media_folder: src/assets/about
+        public_folder: /src/assets/about
+        fields:
+          - { label: Kind, name: kind, widget: hidden, default: about }
+          - { label: Title, name: title, widget: string }
+          - { label: Description, name: description, widget: text }
+          - { label: Opening paragraph, name: lede, widget: text }
+          - { label: Works across label, name: worksLabel, widget: string }
+          - label: Works across
+            name: worksAcross
+            widget: list
+            field: { label: Item, name: item, widget: string }
+          - { label: Interview link text, name: interviewLabel, widget: string }
+          - { label: Interview link, name: interviewUrl, widget: string }
+          - { label: Portrait, name: portrait, widget: image }
+          - { label: Portrait description, name: portraitAlt, widget: string }
+          - label: Working shots
+            name: grid
+            widget: list
+            field: { label: Photograph, name: image, widget: image }
+          - { label: Closing photograph, name: closer, widget: image, required: false }
+          - { label: The rest of the write-up, name: body, widget: markdown }
+
+      - name: projectsIndex
+        label: Projects page
+        file: src/content/pages/projects-index.md
+        preview_path: projects/
+        fields:
+          - { label: Kind, name: kind, widget: hidden, default: projects }
+          - { label: Title, name: title, widget: string }
+          - { label: Description, name: description, widget: text }
+          - { label: Eyebrow, name: eyebrow, widget: string }
+          - label: Heading
+            name: heading
+            widget: string
+            hint: The page still shows [TO WRITE] until this is replaced.
+
+      - name: graphicsPage
+        label: Graphics page
+        file: src/content/pages/graphics.md
+        preview_path: graphics/
+        fields:
+          - { label: Kind, name: kind, widget: hidden, default: graphics }
+          - { label: Title, name: title, widget: string }
+          - { label: Description, name: description, widget: text }
+          - { label: Subtitle, name: subtitle, widget: string }
+
+      - name: contact
+        label: Contact
+        file: src/content/pages/contact.md
+        preview_path: contact/
+        fields:
+          - { label: Kind, name: kind, widget: hidden, default: contact }
+          - { label: Title, name: title, widget: string }
+          - { label: Description, name: description, widget: text }
+          - { label: Eyebrow, name: eyebrow, widget: string }
+          - label: Heading
+            name: heading
+            widget: string
+            hint: The page still shows [TO WRITE] until this is replaced.
+          - label: Fallback email
+            name: fallbackEmail
+            widget: string
+            hint: Used under the form ("Prefer email?") and in the two messages after the form is sent. The address above the form is on Site. The Worker's own failure sentence is not this field.
+
+      - name: notFound
+        label: Missing page
+        file: src/content/pages/not-found.md
+        fields:
+          - { label: Kind, name: kind, widget: hidden, default: notFound }
+          - { label: Title, name: title, widget: string }
+          - { label: Description, name: description, widget: string }
+          - { label: Eyebrow, name: eyebrow, widget: string }
+          - { label: Heading, name: heading, widget: string }
+          - { label: First link text, name: primaryLabel, widget: string }
+          - { label: First link, name: primaryHref, widget: string }
+          - { label: Second link text, name: secondaryLabel, widget: string }
+          - { label: Second link, name: secondaryHref, widget: string }
+
+      - name: site
+        label: Site
+        file: src/content/pages/site.md
+        fields:
+          - { label: Kind, name: kind, widget: hidden, default: site }
+          - { label: Name, name: name, widget: string }
+          - label: Email
+            name: email
+            widget: string
+            hint: Shown on the contact page and in the footer.
+          - label: WhatsApp
+            name: whatsapp
+            widget: string
+            hint: The number as it should be read. The link uses the digits.
+          - label: Instagram
+            name: instagram
+            widget: string
+            required: false
+            hint: A full profile URL. Leave this empty until there is one. An empty field adds no icon.
+          - label: Navigation
+            name: nav
+            widget: list
+            summary: "{{fields.label}}"
+            fields:
+              - { label: Link, name: href, widget: string }
+              - { label: Label, name: label, widget: string }
+
+  - name: projects
+    label: Projects
+    label_singular: Project
+    folder: src/content/projects
+    create: true
+    delete: false
+    format: frontmatter
+    extension: md
+    identifier_field: title
+    summary: "{{title}}"
+    slug: "{{slug}}"
+    preview_path: "projects/{{slug}}/"
+    media_folder: "src/assets/projects/{{slug}}"
+    public_folder: "/src/assets/projects/{{slug}}"
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: For, name: client, widget: string, required: false }
+      - { label: Where, name: location, widget: string }
+      - { label: Year started, name: yearStart, widget: number, value_type: int }
+      - { label: Year ended, name: yearEnd, widget: number, value_type: int, required: false }
+      - label: Role
+        name: role
+        widget: string
+        required: false
+        hint: Kept with the project. It is not shown on the page.
+      - label: Tags
+        name: tags
+        widget: select
+        multiple: true
+        options:
+          - { label: Creative Direction, value: creative-direction }
+          - { label: Project Management, value: project-management }
+          - { label: Stage Design, value: stage-design }
+          - { label: Immersive Installation, value: immersive-installation }
+          - { label: "Décor", value: decor }
+          - { label: Fabrication, value: fabrication }
+          - { label: Scenic Painting, value: scenic-painting }
+          - { label: "Props & Set Dec", value: props-and-set-dec }
+      - label: Description
+        name: summary
+        widget: text
+        hint: Used when the project is shared or found in search. It is not printed under the title.
+      - { label: Pull quote, name: pull, widget: text }
+      - label: Part of
+        name: parent
+        widget: relation
+        collection: projects
+        search_fields: [title]
+        value_field: "{{slug}}"
+        display_fields: [title]
+        required: false
+      - label: Sections
+        name: sections
+        widget: list
+        required: false
+        summary: "{{fields.title}}"
+        hint: Only for a project told in named parts on one page. Leave this empty otherwise.
+        fields:
+          - { label: Slug, name: slug, widget: string }
+          - { label: Title, name: title, widget: string }
+          - { label: Write-up, name: body, widget: text }
+      - label: Cover
+        name: cover
+        widget: image
+        required: false
+        hint: The full-width photograph at the top. Leave empty to keep the one already chosen.
+      - label: Homepage photographs
+        name: landing
+        widget: list
+        required: false
+        hint: Leave empty to keep the homepage rotation as it is.
+        field: { label: Photograph, name: image, widget: image }
+      - { label: Default credit, name: defaultCredit, widget: string, required: false }
+      - label: Credits
+        name: credits
+        widget: list
+        required: false
+        field: { label: Credit, name: credit, widget: string }
+      - label: Photograph notes
+        name: images
+        widget: list
+        required: false
+        summary: "{{fields.file}}"
+        hint: Photographs already in the project folder are shown on their own. Add a row to write a description, a caption or a credit, or to upload another.
+        fields:
+          - { label: Photograph, name: file, widget: image }
+          - { label: Description, name: alt, widget: string, required: false }
+          - { label: Caption, name: caption, widget: string, required: false }
+          - { label: Credit, name: credit, widget: string, required: false }
+          - label: Pin order
+            name: order
+            widget: number
+            value_type: int
+            required: false
+            hint: Lower numbers sit first.
+          - label: Role
+            name: role
+            widget: select
+            required: false
+            options:
+              - { label: Hero, value: hero }
+              - { label: Top landscape, value: top-landscape }
+              - { label: Signs, value: signs }
+          - { label: Section slug, name: section, widget: string, required: false }
+      - { label: Order, name: order, widget: number, value_type: int, default: 50 }
+      - label: Draft
+        name: draft
+        widget: boolean
+        default: false
+        hint: A draft stays off the homepage, the projects list and the sitemap. Its page still builds.
+      - { label: Write-up, name: body, widget: markdown }
+
+  - name: graphics
+    label: Graphics sections
+    label_singular: Graphics section
+    folder: src/content/graphics
+    create: true
+    delete: false
+    format: frontmatter
+    extension: md
+    identifier_field: title
+    summary: "{{title}}"
+    media_folder: "src/assets/graphics/{{slug}}"
+    public_folder: "/src/assets/graphics/{{slug}}"
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Order, name: order, widget: number, value_type: int, default: 50 }
+      - label: Photograph notes
+        name: images
+        widget: list
+        required: false
+        hint: Pieces already in the section folder are shown on their own. Add a row to describe one, or to upload another.
+        fields:
+          - { label: Photograph, name: file, widget: image }
+          - { label: Description, name: alt, widget: string, required: false }
+
+  - name: services
+    label: Service tags
+    label_singular: Service tag
+    folder: src/content/services
+    create: false
+    delete: false
+    format: frontmatter
+    extension: md
+    identifier_field: title
+    summary: "{{title}}"
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Order, name: order, widget: number, value_type: int }

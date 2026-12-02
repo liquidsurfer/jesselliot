@@ -1,0 +1,25 @@
+---
+// The editor. A page, not a file in public/, because the dev server does not
+// serve public/admin/index.html at /admin/. The scripts stay in public/admin/.
+// No site layout: this must be the Decap document and nothing else.
+export const prerender = true;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Edit the site</title>
+		<link rel="icon" href="/favicon.svg" />
+		<script is:inline>
+			window.CMS_MANUAL_INIT = true;
+		</script>
+	</head>
+	<body>
+		<!-- decap-cms 3.18.0. The bundle is committed so the editor does not depend on a CDN. -->
+		<script is:inline src="/admin/decap-cms.js"></script>
+		<script is:inline src="/admin/preview.js"></script>
+	</body>
+</html>

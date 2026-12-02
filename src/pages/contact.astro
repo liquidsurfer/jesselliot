@@ -1,21 +1,25 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import { page } from '../lib/pages';
 
 const services = (await getCollection('services')).sort((a, b) => a.data.order - b.data.order);
+const contact = await page('contact');
+const site = await page('site');
+if (contact.data.kind !== 'contact' || site.data.kind !== 'site') {
+	throw new Error('contact.md or site.md is the wrong kind of page');
+}
 
-const email = 'jesselliot7@gmail.com';
-const whatsapp = '+27 76 053 7689';
+const email = site.data.email;
+const whatsapp = site.data.whatsapp;
+const pending = contact.data.heading.trim() === '[TO WRITE]';
 ---
 
-<Base
-	title="Contact"
-	description="Contact Jess Elliot."
->
+<Base title={contact.data.title} description={contact.data.description}>
 	<div class="page contact">
 		<header class="contact-intro">
-			<p class="eyebrow">Contact</p>
-			<h1 class="pending">[TO WRITE]</h1>
+			<p class="eyebrow">{contact.data.eyebrow}</p>
+			<h1 class:list={{ pending }}>{contact.data.heading}</h1>
 
 			<dl class="contact-details">
 				<div>
@@ -33,7 +37,7 @@ const whatsapp = '+27 76 053 7689';
 			</dl>
 		</header>
 
-		<form id="enquiry" method="post" action="/api/enquiry" novalidate>
+		<form id="enquiry" method="post" action="/api/enquiry" novalidate data-fallback-email={contact.data.fallbackEmail}>
 			<div class="field-row">
 				<p class="field">
 					<label for="name">Your name <span aria-hidden="true">*</span></label>
@@ -130,7 +134,7 @@ const whatsapp = '+27 76 053 7689';
 			</div>
 
 			<p class="fallback">
-				Prefer email? Write to <a href="mailto:hello@jesselliot.com">hello@jesselliot.com</a>.
+				Prefer email? Write to <a href={`mailto:${contact.data.fallbackEmail}`}>{contact.data.fallbackEmail}</a>.
 			</p>
 		</form>
 	</div>
@@ -140,6 +144,7 @@ const whatsapp = '+27 76 053 7689';
 
 <script>
 	const form = document.querySelector<HTMLFormElement>('#enquiry');
+	const fallbackEmail = form?.dataset.fallbackEmail ?? '';
 	const status = document.querySelector<HTMLElement>('.form-status');
 	const started = document.querySelector<HTMLInputElement>('#started');
 	if (started) started.value = String(Date.now());
@@ -167,7 +172,7 @@ const whatsapp = '+27 76 053 7689';
 					<div class="sent">
 						<h2>That's arrived.</h2>
 						<p>Jess will come back to you directly. If it's urgent,
-						<a href="mailto:hello@jesselliot.com">email her</a>.</p>
+						<a href="mailto:${fallbackEmail}">email her</a>.</p>
 					</div>`;
 				return;
 			}
@@ -179,7 +184,7 @@ const whatsapp = '+27 76 053 7689';
 		} catch {
 			if (status) {
 				status.textContent =
-					'Could not reach the server. Please email hello@jesselliot.com instead.';
+					`Could not reach the server. Please email ${fallbackEmail} instead.`;
 			}
 		} finally {
 			if (button) {

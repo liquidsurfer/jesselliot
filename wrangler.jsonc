@@ -15,6 +15,13 @@
 		// Only meaningful because `main` is set; it is how the Worker hands a
 		// request back to the asset server.
 		"binding": "ASSETS",
+		// /admin/index.html answers /admin and /admin/. Default is this value;
+		// set it so a later change does not 404 the editor.
+		"html_handling": "auto-trailing-slash",
+		// /admin/config.yml is a real file, so without this the asset server
+		// would answer before the Worker can set the host on base_url. The
+		// CMS login popup has to come back to the same origin that served it.
+		"run_worker_first": ["/admin/config.yml"],
 		// Serve dist/404.html (built from src/pages/404.astro) rather than
 		// Cloudflare's default 404. Must be explicit on Workers — unlike Pages,
 		// nothing is inferred from the presence of a 404.html.

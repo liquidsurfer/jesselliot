@@ -1,0 +1,10 @@
+# Copy to .dev.vars for `wrangler dev`. Do not commit .dev.vars.
+# PUBLIC_TURNSTILE_SITE_KEY is not read here. Astro inlines it at build time
+# from the environment, so put that one in .env as well.
+
+TURNSTILE_SECRET_KEY=
+RESEND_API_KEY=
+ENQUIRY_TO=
+ENQUIRY_FROM=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=

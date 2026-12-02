@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { coverFor } from '../lib/gallery';
+import { page } from '../lib/pages';
 
 // A 404 on a portfolio should still show work — no dead end, no apology page.
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
@@ -13,16 +14,18 @@ const covers = projects
 	})
 	.filter((image) => image !== undefined);
 const image = covers[Math.floor(covers.length / 3)] ?? covers[0];
+const missing = await page('not-found');
+if (missing.data.kind !== 'notFound') throw new Error('not-found.md is the wrong kind of page');
 ---
 
-<Base title="Not found" description="Page not found.">
+<Base title={missing.data.title} description={missing.data.description}>
 	<div class="page notfound">
 		<div class="notfound-text">
-			<p class="eyebrow">404</p>
-			<h1>That page isn't here.</h1>
+			<p class="eyebrow">{missing.data.eyebrow}</p>
+			<h1>{missing.data.heading}</h1>
 			<div class="notfound-links">
-				<a class="cta" href="/projects/">See the projects</a>
-				<a class="secondary" href="/">Back to the beginning</a>
+				<a class="cta" href={missing.data.primaryHref}>{missing.data.primaryLabel}</a>
+				<a class="secondary" href={missing.data.secondaryHref}>{missing.data.secondaryLabel}</a>
 			</div>
 		</div>
 
